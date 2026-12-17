@@ -1,0 +1,23 @@
+package ir.mahdi.mahdibags.ui.features.signIn
+
+import androidx.lifecycle.MutableLiveData
+import androidx.lifecycle.ViewModel
+import androidx.lifecycle.viewModelScope
+import ir.mahdi.mahdibags.model.repository.user.UserRepository
+import ir.mahdi.mahdibags.util.coroutineExceptionHandler
+import kotlinx.coroutines.launch
+
+class SignInViewModel(private val userRepository: UserRepository) : ViewModel() {
+    val email = MutableLiveData("")
+    val password = MutableLiveData("")
+
+    fun signInUser(LoggingEvent: (String) -> Unit) {
+
+        viewModelScope.launch(coroutineExceptionHandler) {
+            val result = userRepository.signIn(email.value!!, password.value!!)
+            LoggingEvent(result)
+        }
+
+    }
+
+}

@@ -1,0 +1,5 @@
+<?xml version="1.0" encoding="utf-8"?>
+<adaptive-icon xmlns:android="http://schemas.android.com/apk/res/android">
+    <background android:drawable="@drawable/mahdi_bags_background"/>
+    <foreground android:drawable="@mipmap/mahdi_bags_foreground"/>
+</adaptive-icon>
