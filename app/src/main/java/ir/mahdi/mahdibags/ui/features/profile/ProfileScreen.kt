@@ -22,7 +22,6 @@ import androidx.compose.runtime.mutableStateOf
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
-import androidx.compose.ui.draw.shadow
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.Path
@@ -40,17 +39,23 @@ import dev.burnoo.cokoin.navigation.getNavController
 import dev.burnoo.cokoin.navigation.getNavViewModel
 import ir.mahdi.mahdibags.R
 import ir.mahdi.mahdibags.ui.features.product.MainTextField
+import ir.mahdi.mahdibags.ui.theme.AppSettings
 import ir.mahdi.mahdibags.ui.theme.Shapes
 import ir.mahdi.mahdibags.util.MyScreens
 import ir.mahdi.mahdibags.util.styleTime
 
-// ---------- Colors ----------
+// ---------- Colors (they follow the dark mode setting) ----------
 private val Gold = Color(0xFFB8862B)
-private val ScreenBg = Color(0xFFFCF5EE)
-private val CardBg = Color(0xFFFFFAF5)
-private val IconCircle = Color(0xFFF3E4D3)
-private val TextDark = Color(0xFF1F1B16)
-private val TextGray = Color(0xFF6B625A)
+private val ScreenBg: Color get() = if (AppSettings.dark) Color(0xFF141210) else Color(0xFFFCF5EE)
+private val CardBg: Color get() = if (AppSettings.dark) Color(0xFF221F1C) else Color(0xFFFFFAF5)
+private val IconCircle: Color get() = if (AppSettings.dark) Color(0xFF3A3128) else Color(0xFFF3E4D3)
+private val TextDark: Color get() = if (AppSettings.dark) Color(0xFFF5EFE6) else Color(0xFF1F1B16)
+private val TextGray: Color get() = if (AppSettings.dark) Color(0xFFB8AEA3) else Color(0xFF6B625A)
+private val HeaderStart: Color get() = if (AppSettings.dark) Color(0xFF2E2620) else Color(0xFFFFF6EC)
+private val HeaderEnd: Color get() = if (AppSettings.dark) Color(0xFF1E1A17) else Color(0xFFF6E3CE)
+private val AvatarBg: Color get() = if (AppSettings.dark) Color(0xFF3A3632) else Color(0xFFEDEDED)
+private val WaveBack: Color get() = if (AppSettings.dark) Color(0xFF1C1814) else Color(0xFFF7E9DA)
+private val WaveFront: Color get() = if (AppSettings.dark) Color(0xFF25201B) else Color(0xFFF1DCC6)
 
 @Composable
 fun ProfileScreen() {
@@ -142,6 +147,8 @@ fun ProfileScreen() {
                 onDismiss = { viewModel.showLocationDialog.value = false },
                 onSubmitClicked = { address, postalCode, _ ->
                     viewModel.setUserLocation(address, postalCode)
+                    // read the saved values again, so the new address is shown at once
+                    viewModel.loadUserData()
                 }
             )
         }
@@ -214,11 +221,11 @@ fun ProfileHeaderCard(
     ) {
         Box(
             modifier = Modifier.background(
-                Brush.linearGradient(listOf(Color(0xFFFFF6EC), Color(0xFFF6E3CE)))
+                Brush.linearGradient(listOf(HeaderStart, HeaderEnd))
             )
         ) {
 
-            // Character illustration — add your image as res/drawable/profile_header_character.png
+            // Character illustration (res/drawable/img)
             Image(
                 painter = painterResource(id = R.drawable.img),
                 contentDescription = null,
@@ -245,14 +252,14 @@ fun ProfileHeaderCard(
                             .padding(top = 14.dp)
                             .size(76.dp)
                             .clip(CircleShape)
-                            .background(Color(0xFFEDEDED))
+                            .background(AvatarBg)
                             .border(2.dp, Gold, CircleShape),
                         contentAlignment = Alignment.Center
                     ) {
                         Icon(
                             imageVector = Icons.Default.Person,
                             contentDescription = null,
-                            tint = Color(0xFF2B2B2F),
+                            tint = TextDark,
                             modifier = Modifier.size(46.dp)
                         )
                     }
@@ -417,7 +424,7 @@ fun ThankYouFooter() {
                     .background(Gold.copy(alpha = 0.6f))
             )
             Icon(
-                imageVector = Icons.Default.ShoppingCart  ,
+                imageVector = Icons.Default.ShoppingCart,
                 contentDescription = null,
                 tint = Gold,
                 modifier = Modifier
@@ -446,6 +453,10 @@ fun ThankYouFooter() {
 // ---------- Decorative waves ----------
 @Composable
 fun BottomWaves(modifier: Modifier = Modifier) {
+    // read the colors here, so the canvas redraws when the mode changes
+    val back = WaveBack
+    val front = WaveFront
+
     Canvas(
         modifier = modifier
             .fillMaxWidth()
@@ -454,27 +465,27 @@ fun BottomWaves(modifier: Modifier = Modifier) {
         val w = size.width
         val h = size.height
 
-        val back = Path().apply {
+        val backPath = Path().apply {
             moveTo(0f, h * 0.30f)
             cubicTo(w * 0.30f, h * 0.85f, w * 0.65f, h * 0.05f, w, h * 0.35f)
             lineTo(w, h)
             lineTo(0f, h)
             close()
         }
-        drawPath(back, Color(0xFFF7E9DA))
+        drawPath(backPath, back)
 
-        val front = Path().apply {
+        val frontPath = Path().apply {
             moveTo(0f, h * 0.65f)
             cubicTo(w * 0.35f, h * 1.05f, w * 0.70f, h * 0.45f, w, h * 0.75f)
             lineTo(w, h)
             lineTo(0f, h)
             close()
         }
-        drawPath(front, Color(0xFFF1DCC6))
+        drawPath(frontPath, front)
     }
 }
 
-// ---------- Location dialog (unchanged API, bugs fixed) ----------
+// ---------- Location dialog ----------
 @Composable
 fun AddUserLocationDataDialog(
     showSaveLocation: Boolean,
@@ -492,7 +503,8 @@ fun AddUserLocationDataDialog(
         Card(
             elevation = 8.dp,
             shape = Shapes.medium,
-            backgroundColor = CardBg
+            backgroundColor = CardBg,
+            contentColor = TextDark
         ) {
 
             Column(
